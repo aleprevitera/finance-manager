@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { getMonths } from "@/lib/actions/months";
+import { getMonths, ensureCurrentMonth } from "@/lib/actions/months";
 import { MonthsList } from "@/components/months/months-list";
 
 export default async function MonthsPage() {
@@ -7,6 +7,7 @@ export default async function MonthsPage() {
   const workspaceId = cookieStore.get("active-workspace")?.value;
   if (!workspaceId) return null;
 
+  await ensureCurrentMonth(workspaceId);
   const months = await getMonths(workspaceId);
 
   return <MonthsList months={months} workspaceId={workspaceId} />;

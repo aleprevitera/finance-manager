@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -290,35 +291,76 @@ export function MonthDetail({
               {isOwner && (
                 <Button size="sm" onClick={handleAddIncome} disabled={saving}>
                   <Plus className="mr-1 h-4 w-4" />
-                  Aggiungi riga
+                  <span className="hidden sm:inline">Aggiungi riga</span>
+                  <span className="sm:hidden">Aggiungi</span>
                 </Button>
               )}
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Sede</TableHead>
-                    <TableHead>Prestazione</TableHead>
-                    <TableHead className="w-[100px]">N° Visite</TableHead>
-                    <TableHead className="w-[120px]">Tariffa</TableHead>
-                    <TableHead className="w-[120px] text-right">Subtotale</TableHead>
-                    {isOwner && <TableHead className="w-[60px]">Azioni</TableHead>}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {monthWithDetails.income_entries.length === 0 ? (
+              {/* Desktop: Table */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell
-                        colSpan={isOwner ? 6 : 5}
-                        className="text-center text-muted-foreground"
-                      >
-                        Nessuna entrata registrata.
-                      </TableCell>
+                      <TableHead>Sede</TableHead>
+                      <TableHead>Prestazione</TableHead>
+                      <TableHead className="w-[100px]">N° Visite</TableHead>
+                      <TableHead className="w-[120px]">Tariffa</TableHead>
+                      <TableHead className="w-[120px] text-right">Subtotale</TableHead>
+                      {isOwner && <TableHead className="w-[60px]">Azioni</TableHead>}
                     </TableRow>
-                  ) : (
-                    monthWithDetails.income_entries.map((entry) => (
-                      <IncomeRow
+                  </TableHeader>
+                  <TableBody>
+                    {monthWithDetails.income_entries.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={isOwner ? 6 : 5}
+                          className="text-center text-muted-foreground"
+                        >
+                          Nessuna entrata registrata.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      monthWithDetails.income_entries.map((entry) => (
+                        <IncomeRow
+                          key={entry.id}
+                          entry={entry}
+                          venues={venues}
+                          isOwner={isOwner}
+                          onVenueChange={handleVenueChange}
+                          onServiceChange={handleServiceChange}
+                          onUpdate={handleUpdateIncome}
+                          onDelete={handleDeleteIncome}
+                        />
+                      ))
+                    )}
+                  </TableBody>
+                  {monthWithDetails.income_entries.length > 0 && (
+                    <TableFooter>
+                      <TableRow>
+                        <TableCell colSpan={isOwner ? 4 : 4} className="font-semibold">
+                          Totale lordo
+                        </TableCell>
+                        <TableCell className="text-right font-semibold">
+                          {formatCurrency(summary.grossIncome)}
+                        </TableCell>
+                        {isOwner && <TableCell />}
+                      </TableRow>
+                    </TableFooter>
+                  )}
+                </Table>
+              </div>
+
+              {/* Mobile: Card list */}
+              <div className="block md:hidden space-y-3">
+                {monthWithDetails.income_entries.length === 0 ? (
+                  <p className="text-center text-muted-foreground text-sm py-4">
+                    Nessuna entrata registrata.
+                  </p>
+                ) : (
+                  <>
+                    {monthWithDetails.income_entries.map((entry) => (
+                      <IncomeCardMobile
                         key={entry.id}
                         entry={entry}
                         venues={venues}
@@ -328,23 +370,14 @@ export function MonthDetail({
                         onUpdate={handleUpdateIncome}
                         onDelete={handleDeleteIncome}
                       />
-                    ))
-                  )}
-                </TableBody>
-                {monthWithDetails.income_entries.length > 0 && (
-                  <TableFooter>
-                    <TableRow>
-                      <TableCell colSpan={isOwner ? 4 : 4} className="font-semibold">
-                        Totale lordo
-                      </TableCell>
-                      <TableCell className="text-right font-semibold">
-                        {formatCurrency(summary.grossIncome)}
-                      </TableCell>
-                      {isOwner && <TableCell />}
-                    </TableRow>
-                  </TableFooter>
+                    ))}
+                    <div className="flex items-center justify-between pt-2 border-t font-semibold text-sm">
+                      <span>Totale lordo</span>
+                      <span>{formatCurrency(summary.grossIncome)}</span>
+                    </div>
+                  </>
                 )}
-              </Table>
+              </div>
             </CardContent>
           </Card>
 
@@ -355,53 +388,82 @@ export function MonthDetail({
               {isOwner && (
                 <Button size="sm" onClick={handleAddExpense} disabled={saving}>
                   <Plus className="mr-1 h-4 w-4" />
-                  Aggiungi spesa
+                  <span className="hidden sm:inline">Aggiungi spesa</span>
+                  <span className="sm:hidden">Aggiungi</span>
                 </Button>
               )}
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Nome</TableHead>
-                    <TableHead className="w-[150px]">Importo</TableHead>
-                    {isOwner && <TableHead className="w-[60px]">Azioni</TableHead>}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {monthWithDetails.fixed_expenses.length === 0 ? (
+              {/* Desktop: Table */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell
-                        colSpan={isOwner ? 3 : 2}
-                        className="text-center text-muted-foreground"
-                      >
-                        Nessuna spesa fissa.
-                      </TableCell>
+                      <TableHead>Nome</TableHead>
+                      <TableHead className="w-[150px]">Importo</TableHead>
+                      {isOwner && <TableHead className="w-[60px]">Azioni</TableHead>}
                     </TableRow>
-                  ) : (
-                    monthWithDetails.fixed_expenses.map((expense) => (
-                      <ExpenseRow
+                  </TableHeader>
+                  <TableBody>
+                    {monthWithDetails.fixed_expenses.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={isOwner ? 3 : 2}
+                          className="text-center text-muted-foreground"
+                        >
+                          Nessuna spesa fissa.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      monthWithDetails.fixed_expenses.map((expense) => (
+                        <ExpenseRow
+                          key={expense.id}
+                          expense={expense}
+                          isOwner={isOwner}
+                          onUpdate={handleUpdateExpense}
+                          onDelete={handleDeleteExpense}
+                        />
+                      ))
+                    )}
+                  </TableBody>
+                  {monthWithDetails.fixed_expenses.length > 0 && (
+                    <TableFooter>
+                      <TableRow>
+                        <TableCell className="font-semibold">Totale spese fisse</TableCell>
+                        <TableCell className="font-semibold">
+                          {formatCurrency(summary.totalFixedExpenses)}
+                        </TableCell>
+                        {isOwner && <TableCell />}
+                      </TableRow>
+                    </TableFooter>
+                  )}
+                </Table>
+              </div>
+
+              {/* Mobile: Card list */}
+              <div className="block md:hidden space-y-3">
+                {monthWithDetails.fixed_expenses.length === 0 ? (
+                  <p className="text-center text-muted-foreground text-sm py-4">
+                    Nessuna spesa fissa.
+                  </p>
+                ) : (
+                  <>
+                    {monthWithDetails.fixed_expenses.map((expense) => (
+                      <ExpenseCardMobile
                         key={expense.id}
                         expense={expense}
                         isOwner={isOwner}
                         onUpdate={handleUpdateExpense}
                         onDelete={handleDeleteExpense}
                       />
-                    ))
-                  )}
-                </TableBody>
-                {monthWithDetails.fixed_expenses.length > 0 && (
-                  <TableFooter>
-                    <TableRow>
-                      <TableCell className="font-semibold">Totale spese fisse</TableCell>
-                      <TableCell className="font-semibold">
-                        {formatCurrency(summary.totalFixedExpenses)}
-                      </TableCell>
-                      {isOwner && <TableCell />}
-                    </TableRow>
-                  </TableFooter>
+                    ))}
+                    <div className="flex items-center justify-between pt-2 border-t font-semibold text-sm">
+                      <span>Totale spese fisse</span>
+                      <span>{formatCurrency(summary.totalFixedExpenses)}</span>
+                    </div>
+                  </>
                 )}
-              </Table>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -454,7 +516,8 @@ export function MonthDetail({
                 <span className="text-sm">Budget Svago</span>
                 <Input
                   type="number"
-                  className="w-[120px] text-right"
+                  inputMode="decimal"
+                  className="w-full md:w-[120px] text-right"
                   value={funBudget}
                   onChange={(e) => setFunBudget(Number(e.target.value))}
                   onBlur={() => handleUpdateMonth({ fun_budget: funBudget })}
@@ -469,7 +532,8 @@ export function MonthDetail({
                 <span className="text-sm">Bonifico Bancario</span>
                 <Input
                   type="number"
-                  className="w-[120px] text-right"
+                  inputMode="decimal"
+                  className="w-full md:w-[120px] text-right"
                   value={bankTransfer}
                   onChange={(e) => setBankTransfer(Number(e.target.value))}
                   onBlur={() => handleUpdateMonth({ bank_transfer: bankTransfer })}
@@ -505,6 +569,7 @@ export function MonthDetail({
                   onBlur={() => handleUpdateMonth({ notes })}
                   disabled={!isOwner}
                   rows={3}
+                  className="w-full"
                 />
               </div>
             </CardContent>
@@ -547,6 +612,7 @@ function IncomeRow({
   const [numVisits, setNumVisits] = useState(entry.num_visits);
   const [appliedRate, setAppliedRate] = useState(entry.applied_rate);
   const subtotal = calculateSubtotal(numVisits, appliedRate);
+  const isFixedMonthly = entry.service_id === null;
 
   // Find the current venue to get its services
   const currentVenue = venues.find((v) => v.id === entry.venue_id);
@@ -556,7 +622,12 @@ function IncomeRow({
     <TableRow>
       {/* Sede */}
       <TableCell>
-        {isOwner ? (
+        {isFixedMonthly ? (
+          <div className="flex items-center gap-2">
+            <span>{entry.venue?.name ?? "\u2014"}</span>
+            <Badge variant="secondary" className="text-xs">Fisso mensile</Badge>
+          </div>
+        ) : isOwner ? (
           <Select
             value={entry.venue_id}
             onValueChange={(v) => onVenueChange(entry.id, v)}
@@ -578,9 +649,11 @@ function IncomeRow({
       </TableCell>
       {/* Prestazione */}
       <TableCell>
-        {isOwner ? (
+        {isFixedMonthly ? (
+          <span className="text-muted-foreground">\u2014</span>
+        ) : isOwner ? (
           <Select
-            value={entry.service_id}
+            value={entry.service_id ?? ""}
             onValueChange={(serviceId) => onServiceChange(entry.id, entry.venue_id, serviceId)}
           >
             <SelectTrigger className="w-full">
@@ -600,15 +673,19 @@ function IncomeRow({
       </TableCell>
       {/* N Visite */}
       <TableCell>
-        <Input
-          type="number"
-          value={numVisits}
-          onChange={(e) => setNumVisits(Number(e.target.value))}
-          onBlur={() => onUpdate(entry.id, { num_visits: numVisits })}
-          disabled={!isOwner}
-          min={0}
-          className="w-full"
-        />
+        {isFixedMonthly ? (
+          <span className="text-muted-foreground">1</span>
+        ) : (
+          <Input
+            type="number"
+            value={numVisits}
+            onChange={(e) => setNumVisits(Number(e.target.value))}
+            onBlur={() => onUpdate(entry.id, { num_visits: numVisits })}
+            disabled={!isOwner}
+            min={0}
+            className="w-full"
+          />
+        )}
       </TableCell>
       {/* Tariffa */}
       <TableCell>
@@ -641,6 +718,150 @@ function IncomeRow({
     </TableRow>
   );
 }
+
+// --- Mobile Income Card ---
+
+function IncomeCardMobile({
+  entry,
+  venues,
+  isOwner,
+  onVenueChange,
+  onServiceChange,
+  onUpdate,
+  onDelete,
+}: IncomeRowProps) {
+  const [numVisits, setNumVisits] = useState(entry.num_visits);
+  const [appliedRate, setAppliedRate] = useState(entry.applied_rate);
+  const subtotal = calculateSubtotal(numVisits, appliedRate);
+  const isFixedMonthly = entry.service_id === null;
+
+  const currentVenue = venues.find((v) => v.id === entry.venue_id);
+  const services = currentVenue?.venue_services ?? [];
+
+  return (
+    <div className="rounded-lg border p-3 space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          {isFixedMonthly && (
+            <Badge variant="secondary" className="text-xs">Fisso mensile</Badge>
+          )}
+          <span className="font-medium text-sm">{entry.venue?.name ?? "\u2014"}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="font-semibold text-sm">{formatCurrency(subtotal)}</span>
+          {isOwner && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 text-destructive hover:text-destructive"
+              onClick={() => onDelete(entry.id)}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {isFixedMonthly ? (
+        <div className="space-y-2">
+          <div className="space-y-1">
+            <label className="text-xs text-muted-foreground">Importo</label>
+            <Input
+              type="number"
+              inputMode="decimal"
+              value={appliedRate}
+              onChange={(e) => setAppliedRate(Number(e.target.value))}
+              onBlur={() => onUpdate(entry.id, { applied_rate: appliedRate })}
+              disabled={!isOwner}
+              min={0}
+              step={0.01}
+              className="w-full"
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {/* Sede select */}
+          {isOwner && (
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">Sede</label>
+              <Select
+                value={entry.venue_id}
+                onValueChange={(v) => onVenueChange(entry.id, v)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {venues.map((v) => (
+                    <SelectItem key={v.id} value={v.id}>
+                      {v.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {/* Service select */}
+          {isOwner && (
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">Prestazione</label>
+              <Select
+                value={entry.service_id ?? ""}
+                onValueChange={(serviceId) => onServiceChange(entry.id, entry.venue_id, serviceId)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {services.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {/* Visits + Rate side by side */}
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">N° Visite</label>
+              <Input
+                type="number"
+                inputMode="numeric"
+                value={numVisits}
+                onChange={(e) => setNumVisits(Number(e.target.value))}
+                onBlur={() => onUpdate(entry.id, { num_visits: numVisits })}
+                disabled={!isOwner}
+                min={0}
+                className="w-full"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">Tariffa</label>
+              <Input
+                type="number"
+                inputMode="decimal"
+                value={appliedRate}
+                onChange={(e) => setAppliedRate(Number(e.target.value))}
+                onBlur={() => onUpdate(entry.id, { applied_rate: appliedRate })}
+                disabled={!isOwner}
+                min={0}
+                step={0.01}
+                className="w-full"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- Desktop Expense Row ---
 
 interface ExpenseRowProps {
   expense: FixedExpense;
@@ -689,6 +910,51 @@ function ExpenseRow({ expense, isOwner, onUpdate, onDelete }: ExpenseRowProps) {
         </TableCell>
       )}
     </TableRow>
+  );
+}
+
+// --- Mobile Expense Card ---
+
+function ExpenseCardMobile({ expense, isOwner, onUpdate, onDelete }: ExpenseRowProps) {
+  const [name, setName] = useState(expense.name);
+  const [amount, setAmount] = useState(expense.amount);
+
+  return (
+    <div className="rounded-lg border p-3 space-y-2">
+      <div className="flex items-center justify-between">
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={() => onUpdate(expense.id, { name })}
+          disabled={!isOwner}
+          className="w-full mr-2"
+        />
+        {isOwner && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 shrink-0 text-destructive hover:text-destructive"
+            onClick={() => onDelete(expense.id)}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        )}
+      </div>
+      <div className="space-y-1">
+        <label className="text-xs text-muted-foreground">Importo</label>
+        <Input
+          type="number"
+          inputMode="decimal"
+          value={amount}
+          onChange={(e) => setAmount(Number(e.target.value))}
+          onBlur={() => onUpdate(expense.id, { amount })}
+          disabled={!isOwner}
+          min={0}
+          step={0.01}
+          className="w-full"
+        />
+      </div>
+    </div>
   );
 }
 

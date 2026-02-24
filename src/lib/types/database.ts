@@ -167,6 +167,41 @@ export interface Database {
           },
         ];
       };
+      venue_fixed_rates: {
+        Row: {
+          id: string;
+          venue_id: string;
+          amount: number;
+          effective_from: string;
+          effective_to: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          amount: number;
+          effective_from: string;
+          effective_to?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          amount?: number;
+          effective_from?: string;
+          effective_to?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "venue_fixed_rates_venue_id_fkey";
+            columns: ["venue_id"];
+            isOneToOne: false;
+            referencedRelation: "venues";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       months: {
         Row: {
           id: string;
@@ -213,7 +248,7 @@ export interface Database {
           id: string;
           month_id: string;
           venue_id: string;
-          service_id: string;
+          service_id: string | null;
           service_name: string;
           num_visits: number;
           applied_rate: number;
@@ -224,7 +259,7 @@ export interface Database {
           id?: string;
           month_id: string;
           venue_id: string;
-          service_id: string;
+          service_id?: string | null;
           service_name: string;
           num_visits: number;
           applied_rate: number;
@@ -235,7 +270,7 @@ export interface Database {
           id?: string;
           month_id?: string;
           venue_id?: string;
-          service_id?: string;
+          service_id?: string | null;
           service_name?: string;
           num_visits?: number;
           applied_rate?: number;

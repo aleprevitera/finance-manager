@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import type { MonthWithDetails, MonthlySummary } from "@/lib/types/models";
+import { getActiveFixedRateVenues } from "@/lib/actions/venues";
 
 export async function getMonths(workspaceId: string) {
   const supabase = await createClient();
@@ -85,6 +86,25 @@ export async function createMonth(workspaceId: string, year: number, month: numb
     );
   }
 
+  // Populate fixed income entries from active venue fixed rates
+  try {
+    const fixedRateVenues = await getActiveFixedRateVenues(workspaceId);
+    if (fixedRateVenues.length > 0) {
+      await supabase.from("income_entries").insert(
+        fixedRateVenues.map((v) => ({
+          month_id: data.id,
+          venue_id: v.venue_id,
+          service_id: null,
+          service_name: "Fisso mensile",
+          num_visits: 1,
+          applied_rate: v.amount,
+        }))
+      );
+    }
+  } catch {
+    // Non-fatal: fixed rate venues might not exist yet
+  }
+
   revalidatePath("/months");
   return data;
 }
@@ -131,7 +151,7 @@ export async function cloneMonth(sourceMonthId: string, targetYear: number, targ
       source.income_entries.map((e) => ({
         month_id: newMonth.id,
         venue_id: e.venue_id,
-        service_id: e.service_id,
+        service_id: e.service_id ?? null,
         service_name: e.service_name,
         num_visits: e.num_visits,
         applied_rate: e.applied_rate,
@@ -163,6 +183,17 @@ export async function deleteMonth(monthId: string) {
 
   if (error) throw new Error(error.message);
   revalidatePath("/months");
+}
+
+export async function ensureCurrentMonth(workspaceId: string) {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+
+  const existing = await getMonthByDate(workspaceId, year, month);
+  if (existing) return existing;
+
+  return createMonth(workspaceId, year, month);
 }
 
 export async function getMonthlySummaries(workspaceId: string): Promise<MonthlySummary[]> {

@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 export async function addIncomeEntry(
   monthId: string,
   venueId: string,
-  serviceId: string,
+  serviceId: string | null,
   serviceName: string,
   numVisits: number,
   appliedRate: number
@@ -35,7 +35,7 @@ export async function updateIncomeEntry(
   updates: {
     num_visits?: number;
     applied_rate?: number;
-    service_id?: string;
+    service_id?: string | null;
     service_name?: string;
   }
 ) {

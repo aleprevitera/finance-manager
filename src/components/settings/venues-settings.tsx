@@ -31,9 +31,10 @@ import {
   updateService,
   archiveService,
   addServiceRate,
+  addVenueFixedRate,
 } from "@/lib/actions/venues";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
-import type { VenueWithServices, ServiceWithRates } from "@/lib/types/models";
+import type { VenueWithServices, ServiceWithRates, VenueFixedRate } from "@/lib/types/models";
 
 interface VenuesSettingsProps {
   venues: VenueWithServices[];
@@ -65,6 +66,12 @@ export function VenuesSettings({ venues, workspaceId }: VenuesSettingsProps) {
   const [rateValue, setRateValue] = useState("");
   const [rateFrom, setRateFrom] = useState("");
   const [rateTo, setRateTo] = useState("");
+
+  // Add fixed rate dialog
+  const [fixedRateVenueId, setFixedRateVenueId] = useState<string | null>(null);
+  const [fixedRateValue, setFixedRateValue] = useState("");
+  const [fixedRateFrom, setFixedRateFrom] = useState("");
+  const [fixedRateTo, setFixedRateTo] = useState("");
 
   // Expand state: venues and services
   const [expandedVenues, setExpandedVenues] = useState<Set<string>>(new Set());
@@ -98,6 +105,21 @@ export function VenuesSettings({ venues, workspaceId }: VenuesSettingsProps) {
         (r.effective_to === null || r.effective_to >= today)
     );
     return current?.rate ?? null;
+  }
+
+  function getCurrentFixedRate(rates: VenueFixedRate[]): number | null {
+    const today = new Date().toISOString().split("T")[0];
+    const sorted = [...rates].sort(
+      (a, b) =>
+        new Date(b.effective_from).getTime() -
+        new Date(a.effective_from).getTime()
+    );
+    const current = sorted.find(
+      (r) =>
+        r.effective_from <= today &&
+        (r.effective_to === null || r.effective_to >= today)
+    );
+    return current?.amount ?? null;
   }
 
   // --- Venue handlers ---
@@ -225,6 +247,31 @@ export function VenuesSettings({ venues, workspaceId }: VenuesSettingsProps) {
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Errore nell'aggiunta tariffa"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleAddFixedRate() {
+    if (!fixedRateVenueId || !fixedRateValue || !fixedRateFrom) return;
+    setLoading(true);
+    try {
+      await addVenueFixedRate(
+        fixedRateVenueId,
+        parseFloat(fixedRateValue),
+        fixedRateFrom,
+        fixedRateTo || undefined
+      );
+      toast.success("Fisso mensile aggiunto");
+      setFixedRateVenueId(null);
+      setFixedRateValue("");
+      setFixedRateFrom("");
+      setFixedRateTo("");
+      router.refresh();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Errore nell'aggiunta fisso mensile"
       );
     } finally {
       setLoading(false);
@@ -461,6 +508,69 @@ export function VenuesSettings({ venues, workspaceId }: VenuesSettingsProps) {
                     </div>
                   )}
                 </div>
+
+                <Separator className="my-4" />
+
+                {/* Fixed Monthly Rate Section */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-sm font-medium">Fisso Mensile</h4>
+                      {(() => {
+                        const currentFixed = getCurrentFixedRate(venue.venue_fixed_rates ?? []);
+                        return currentFixed !== null ? (
+                          <Badge variant="secondary" className="text-xs">
+                            {formatCurrency(currentFixed)}
+                          </Badge>
+                        ) : null;
+                      })()}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setFixedRateVenueId(venue.id);
+                        setFixedRateValue("");
+                        setFixedRateFrom("");
+                        setFixedRateTo("");
+                      }}
+                    >
+                      <Plus className="mr-2 h-3 w-3" />
+                      Aggiungi Fisso
+                    </Button>
+                  </div>
+
+                  {(!venue.venue_fixed_rates || venue.venue_fixed_rates.length === 0) ? (
+                    <p className="text-muted-foreground text-sm">
+                      Nessun fisso mensile configurato.
+                    </p>
+                  ) : (
+                    <div className="space-y-1">
+                      {[...venue.venue_fixed_rates]
+                        .sort(
+                          (a, b) =>
+                            new Date(b.effective_from).getTime() -
+                            new Date(a.effective_from).getTime()
+                        )
+                        .map((rate) => (
+                          <div
+                            key={rate.id}
+                            className="bg-muted/50 flex items-center justify-between rounded-md px-3 py-1.5 text-xs"
+                          >
+                            <span className="font-medium">
+                              {formatCurrency(rate.amount)}
+                            </span>
+                            <span className="text-muted-foreground">
+                              {formatDate(rate.effective_from)}
+                              {rate.effective_to
+                                ? ` - ${formatDate(rate.effective_to)}`
+                                : " - Attuale"}
+                            </span>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
               </CardContent>
             )}
           </Card>
@@ -655,6 +765,61 @@ export function VenuesSettings({ venues, workspaceId }: VenuesSettingsProps) {
               Annulla
             </Button>
             <Button onClick={handleAddRate} disabled={loading}>
+              Aggiungi
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* Add Fixed Rate Dialog */}
+      <Dialog
+        open={fixedRateVenueId !== null}
+        onOpenChange={(open) => !open && setFixedRateVenueId(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Aggiungi Fisso Mensile</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="fixed-rate-value">Importo (EUR)</Label>
+              <Input
+                id="fixed-rate-value"
+                type="number"
+                step="0.01"
+                min="0"
+                value={fixedRateValue}
+                onChange={(e) => setFixedRateValue(e.target.value)}
+                placeholder="0.00"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="fixed-rate-from">Valido dal</Label>
+              <Input
+                id="fixed-rate-from"
+                type="date"
+                value={fixedRateFrom}
+                onChange={(e) => setFixedRateFrom(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="fixed-rate-to">Valido fino al (opzionale)</Label>
+              <Input
+                id="fixed-rate-to"
+                type="date"
+                value={fixedRateTo}
+                onChange={(e) => setFixedRateTo(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setFixedRateVenueId(null)}
+              disabled={loading}
+            >
+              Annulla
+            </Button>
+            <Button onClick={handleAddFixedRate} disabled={loading}>
               Aggiungi
             </Button>
           </DialogFooter>
