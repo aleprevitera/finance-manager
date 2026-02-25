@@ -26,6 +26,7 @@ CREATE TABLE public.workspace_members (
   role text DEFAULT 'viewer' CHECK (role = 'viewer') NOT NULL,
   invited_at timestamptz DEFAULT now() NOT NULL,
   joined_at timestamptz,
+  invite_token text UNIQUE DEFAULT gen_random_uuid()::text,
   UNIQUE(workspace_id, email)
 );
 
@@ -189,6 +190,20 @@ CREATE POLICY "Owner manages members" ON public.workspace_members
 
 CREATE POLICY "Members see own membership" ON public.workspace_members
   FOR SELECT USING (user_id = auth.uid());
+
+CREATE POLICY "Invited user can claim invite" ON public.workspace_members
+  FOR UPDATE USING (
+    email = (auth.jwt() ->> 'email')
+    AND user_id IS NULL
+  ) WITH CHECK (
+    user_id = auth.uid()
+  );
+
+CREATE POLICY "Authenticated can read by invite token" ON public.workspace_members
+  FOR SELECT USING (
+    invite_token IS NOT NULL
+    AND auth.uid() IS NOT NULL
+  );
 
 -- Venues
 ALTER TABLE public.venues ENABLE ROW LEVEL SECURITY;

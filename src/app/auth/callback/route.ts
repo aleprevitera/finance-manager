@@ -28,15 +28,6 @@ export async function GET(request: Request) {
           });
         }
 
-        // Link pending invites by email
-        if (user.email) {
-          await supabase
-            .from("workspace_members")
-            .update({ user_id: user.id, joined_at: new Date().toISOString() })
-            .eq("email", user.email)
-            .is("user_id", null);
-        }
-
         // Set active workspace cookie
         const { data: workspace } = await supabase
           .from("workspaces")

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Trash2, UserCheck, Clock } from "lucide-react";
+import { Plus, Trash2, UserCheck, Clock, Copy, Link } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,6 +34,27 @@ interface MembersListProps {
   isOwner: boolean;
 }
 
+function getInviteLink(token: string) {
+  const base =
+    typeof window !== "undefined"
+      ? window.location.origin
+      : process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  return `${base}/invite/${token}`;
+}
+
+function CopyLinkButton({ token }: { token: string }) {
+  async function handleCopy() {
+    await navigator.clipboard.writeText(getInviteLink(token));
+    toast.success("Link copiato!");
+  }
+
+  return (
+    <Button variant="ghost" size="icon" onClick={handleCopy} title="Copia link invito">
+      <Link className="h-4 w-4" />
+    </Button>
+  );
+}
+
 export function MembersList({
   members,
   workspaceId,
@@ -41,6 +63,8 @@ export function MembersList({
   const router = useRouter();
 
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [inviteLink, setInviteLink] = useState("");
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -48,10 +72,14 @@ export function MembersList({
     if (!email.trim()) return;
     setLoading(true);
     try {
-      await inviteMember(workspaceId, email.trim().toLowerCase());
-      toast.success("Invito inviato");
+      const data = await inviteMember(workspaceId, email.trim().toLowerCase());
+      toast.success("Invito creato");
       setEmail("");
       setInviteOpen(false);
+      if (data.invite_token) {
+        setInviteLink(getInviteLink(data.invite_token));
+        setLinkDialogOpen(true);
+      }
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Errore nell'invito");
@@ -73,6 +101,11 @@ export function MembersList({
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleCopyLink() {
+    await navigator.clipboard.writeText(inviteLink);
+    toast.success("Link copiato!");
   }
 
   return (
@@ -100,7 +133,7 @@ export function MembersList({
               <TableHead>Email</TableHead>
               <TableHead>Stato</TableHead>
               <TableHead>Data Invito</TableHead>
-              {isOwner && <TableHead className="w-[80px]">Azioni</TableHead>}
+              {isOwner && <TableHead className="w-[100px]">Azioni</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -127,14 +160,19 @@ export function MembersList({
                   </TableCell>
                   {isOwner && (
                     <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleRemove(member.id)}
-                        disabled={loading}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        {!isJoined && member.invite_token && (
+                          <CopyLinkButton token={member.invite_token} />
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleRemove(member.id)}
+                          disabled={loading}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   )}
                 </TableRow>
@@ -173,6 +211,28 @@ export function MembersList({
             <Button onClick={handleInvite} disabled={loading}>
               Invita
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Invite Link Dialog */}
+      <Dialog open={linkDialogOpen} onOpenChange={setLinkDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Link di Invito</DialogTitle>
+            <DialogDescription>
+              Condividi questo link con il membro invitato per permettergli di
+              unirsi al workspace.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center gap-2 py-4">
+            <Input value={inviteLink} readOnly className="font-mono text-sm" />
+            <Button variant="outline" size="icon" onClick={handleCopyLink}>
+              <Copy className="h-4 w-4" />
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setLinkDialogOpen(false)}>Chiudi</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

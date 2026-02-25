@@ -39,6 +39,7 @@ export interface Database {
           role: "viewer";
           invited_at: string;
           joined_at: string | null;
+          invite_token: string | null;
         };
         Insert: {
           id?: string;
@@ -48,6 +49,7 @@ export interface Database {
           role?: "viewer";
           invited_at?: string;
           joined_at?: string | null;
+          invite_token?: string | null;
         };
         Update: {
           id?: string;
@@ -57,6 +59,7 @@ export interface Database {
           role?: "viewer";
           invited_at?: string;
           joined_at?: string | null;
+          invite_token?: string | null;
         };
         Relationships: [
           {
