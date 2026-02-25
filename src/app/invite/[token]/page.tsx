@@ -14,11 +14,17 @@ export default async function InvitePage({ params }: Props) {
   const admin = createAdminClient();
 
   // Look up invite using admin client (bypasses RLS)
-  const { data: invite } = await admin
+  console.log("[INVITE DEBUG] service key exists:", !!process.env.SUPABASE_SERVICE_ROLE_KEY);
+  console.log("[INVITE DEBUG] service key starts with:", process.env.SUPABASE_SERVICE_ROLE_KEY?.slice(0, 10));
+  console.log("[INVITE DEBUG] token:", token);
+
+  const { data: invite, error: inviteError } = await admin
     .from("workspace_members")
     .select("*, workspaces(name)")
     .eq("invite_token", token)
     .maybeSingle();
+
+  console.log("[INVITE DEBUG] result:", { invite: !!invite, inviteError });
 
   if (!invite) {
     return (
