@@ -13,7 +13,7 @@ export default function LandingPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={() => signInWithGoogle()}>
+          <form action={signInWithGoogle}>
             <Button type="submit" className="w-full" size="lg">
               <svg className="mr-2 h-5 w-5" viewBox="0 0 24 24">
                 <path

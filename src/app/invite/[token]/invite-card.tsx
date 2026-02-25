@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { signInWithGoogle } from "@/lib/actions/auth";
+import { signInWithGoogleAndRedirect } from "@/lib/actions/auth";
 import { Users } from "lucide-react";
 
 interface InviteCardProps {
@@ -26,7 +26,7 @@ export function InviteCard({ workspaceName, token }: InviteCardProps) {
         </p>
         <Button
           className="w-full"
-          onClick={() => signInWithGoogle(`/invite/${token}`)}
+          onClick={() => signInWithGoogleAndRedirect(`/invite/${token}`)}
         >
           Accedi con Google
         </Button>
